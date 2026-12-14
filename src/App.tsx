@@ -1,20 +1,26 @@
 import './App.css'
 import { Canvas } from '@react-three/fiber'
-import {
-  Environment,
-  Grid,
-  Lightformer,
-  OrbitControls,
-} from '@react-three/drei'
+import { Environment, Lightformer, OrbitControls } from '@react-three/drei'
+
+const GROUND_SIZE = 30
+const GRID_CELL_SIZE = 1
+const GRID_DIVISIONS = GROUND_SIZE / GRID_CELL_SIZE
 
 function GroundPlane() {
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-      <planeGeometry args={[20, 20]} />
-      <meshStandardMaterial color="#334155" />
-    </mesh>
+    <group>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[GROUND_SIZE, GROUND_SIZE]} />
+        <meshStandardMaterial color="#334155" />
+      </mesh>
+      <gridHelper
+        args={[GROUND_SIZE, GRID_DIVISIONS]}
+        position={[0, 0.01, 0]}
+      />
+    </group>
   )
 }
+
 function App() {
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-slate-950">
