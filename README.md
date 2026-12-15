@@ -15,11 +15,18 @@ The project is envisioned by a software developer who is certainly not an archit
 
 ## TODO
 
-1. Base Terrain Layer: a flat, plane reference grid. It could become an elevation mesh using real-world GEO data.
+1. Base Terrain Layer: a flat, plane reference grid.
 
 2. ~~Drag-and-drop~~ Click-to-place placement in 3D space (raycasting)
    Select an item once, move a footprint preview over the ground, then click to place it.
-   Tech details: THREE.Raycaster intersecting an invisible mathematical plane (THREE.Plane) for fast dragging, paired with snap-threshold magnets for clean alignment.
+   Click an item in the toolbox.
+
+- Show it as the current item and enter placement mode.
+- As the pointer moves over the ground, show an orange preview of the item’s footprint, snapped to the grid.
+- Click the ground to place the object.
+- Keep the item selected for repeated placements; use Escape or a cancel button to leave placement mode.
+- To validate an item's placement, check the whole footprint against BASE_GRID_BOUNDS, not just its center. For example, a 2×2 object near an edge is invalid if any part of its footprint extends past minX, maxX, minZ, or maxZ.
+  Tech details: THREE.Raycaster intersecting an invisible mathematical plane (THREE.Plane) for fast dragging, paired with snap-threshold magnets for clean alignment.
 
 3. Resizable volumetric elements users drag onto the site.
    dynamically via handles or property sliders.
@@ -33,11 +40,12 @@ The project is envisioned by a software developer who is certainly not an archit
 
 ### Phase 2, proposed by AI
 
-1. Camera Rig (Orbit, Pan & Top-Down 2D/3D Toggle)
+1. The base plane could become an elevation mesh using real-world GEO data.
+2. Camera Rig (Orbit, Pan & Top-Down 2D/3D Toggle)
    Planners constantly switch between bird’s-eye layout work and street-level perspective checks.
    What it does: Smoothly transitions between an orthographic top-down plan view, an isometric perspective view, and a street-level pedestrian camera.Tech details: OrbitControls with damping enabled, paired with camera state interpolation (lerp) when switching between 2D plan mode and 3D perspective mode.
-2. Undo / Redo stacks
+3. Undo / Redo stacks
 
-3. Save / Export the entire city layout as a JSON file.
+4. Save / Export the entire city layout as a JSON file.
 
-4. Directional sunlight & shadow simulation. Time-of-day sliders.
+5. Directional sunlight & shadow simulation. Time-of-day sliders.

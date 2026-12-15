@@ -1,20 +1,98 @@
 import './App.css'
 import { Canvas } from '@react-three/fiber'
+import { useState } from 'react'
 import { Environment, Lightformer, OrbitControls } from '@react-three/drei'
 
-const GROUND_SIZE = 30
-const GRID_CELL_SIZE = 1
-const GRID_DIVISIONS = GROUND_SIZE / GRID_CELL_SIZE
+const BASE_GRID = {
+  width: 16,
+  depth: 16,
+  cellSize: 1,
+  centerX: 0,
+  centerZ: 0,
+  groundY: 0,
+} as const
+
+const BASE_GRID_BOUNDS = {
+  minX: BASE_GRID.centerX - BASE_GRID.width / 2,
+  maxX: BASE_GRID.centerX + BASE_GRID.width / 2,
+  minZ: BASE_GRID.centerZ - BASE_GRID.depth / 2,
+  maxZ: BASE_GRID.centerZ + BASE_GRID.depth / 2,
+} as const
+
+const GRID_COLUMNS = BASE_GRID.width / BASE_GRID.cellSize
+const GRID_ROWS = BASE_GRID.depth / BASE_GRID.cellSize
+
+type GridCell = {
+  column: number
+  row: number
+}
+
+function getHoveredCell(x: number, z: number): GridCell | null {
+  if (
+    x < BASE_GRID_BOUNDS.minX ||
+    x > BASE_GRID_BOUNDS.maxX ||
+    z < BASE_GRID_BOUNDS.minZ ||
+    z > BASE_GRID_BOUNDS.maxZ
+  ) {
+    return null
+  }
+
+  return {
+    column: Math.min(
+      GRID_COLUMNS - 1,
+      Math.floor((x - BASE_GRID_BOUNDS.minX) / BASE_GRID.cellSize),
+    ),
+    row: Math.min(
+      GRID_ROWS - 1,
+      Math.floor((z - BASE_GRID_BOUNDS.minZ) / BASE_GRID.cellSize),
+    ),
+  }
+}
 
 function GroundPlane() {
+  const [hoveredCell, setHoveredCell] = useState<GridCell | null>(null)
+
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[GROUND_SIZE, GROUND_SIZE]} />
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+        onPointerMove={(event) => {
+          const cell = getHoveredCell(event.point.x, event.point.z)
+          setHoveredCell((current) =>
+            current?.column === cell?.column && current?.row === cell?.row
+              ? current
+              : cell,
+          )
+        }}
+        onPointerOut={() => setHoveredCell(null)}
+      >
+        <planeGeometry args={[BASE_GRID.width, BASE_GRID.depth]} />
         <meshStandardMaterial color="#334155" />
       </mesh>
+      {hoveredCell && (
+        <mesh
+          position={[
+            BASE_GRID_BOUNDS.minX +
+              (hoveredCell.column + 0.5) * BASE_GRID.cellSize,
+            BASE_GRID.groundY + 0.02,
+            BASE_GRID_BOUNDS.minZ +
+              (hoveredCell.row + 0.5) * BASE_GRID.cellSize,
+          ]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          raycast={() => {}}
+        >
+          <planeGeometry args={[BASE_GRID.cellSize, BASE_GRID.cellSize]} />
+          <meshBasicMaterial
+            color="#f97316"
+            transparent
+            opacity={0.55}
+            depthWrite={false}
+          />
+        </mesh>
+      )}
       <gridHelper
-        args={[GROUND_SIZE, GRID_DIVISIONS]}
+        args={[BASE_GRID.width, BASE_GRID.width / BASE_GRID.cellSize]}
         position={[0, 0.01, 0]}
       />
     </group>
