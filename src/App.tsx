@@ -27,6 +27,14 @@ type GridCell = {
   row: number
 }
 
+type FootprintPlacement = {
+  startColumn: number
+  startRow: number
+  centerX: number
+  centerZ: number
+  isWithinBounds: boolean
+}
+
 function getHoveredCell(x: number, z: number): GridCell | null {
   if (
     x < BASE_GRID_BOUNDS.minX ||
@@ -49,8 +57,53 @@ function getHoveredCell(x: number, z: number): GridCell | null {
   }
 }
 
-function GroundPlane() {
+function getFootprintPlacement(
+  hoveredCell: GridCell,
+  footprintWidthCells: number,
+  footprintDepthCells: number,
+): FootprintPlacement {
+  const startColumn: number =
+    hoveredCell.column - Math.floor((footprintWidthCells - 1) / 2)
+  const startRow: number =
+    hoveredCell.row - Math.floor((footprintDepthCells - 1) / 2)
+
+  const centerX =
+    BASE_GRID_BOUNDS.minX +
+    (startColumn + footprintWidthCells / 2) * BASE_GRID.cellSize
+  const centerZ =
+    BASE_GRID_BOUNDS.minZ +
+    (startRow + footprintDepthCells / 2) * BASE_GRID.cellSize
+  const isWithinBounds: boolean =
+    startColumn >= 0 &&
+    startRow >= 0 &&
+    startColumn + footprintWidthCells <= GRID_COLUMNS &&
+    startRow + footprintDepthCells <= GRID_ROWS
+
+  return {
+    startColumn,
+    startRow,
+    centerX,
+    centerZ,
+    isWithinBounds,
+  }
+}
+
+function GroundPlane({
+  footprintWidthCells,
+  footprintDepthCells,
+}: {
+  footprintWidthCells: number
+  footprintDepthCells: number
+}) {
   const [hoveredCell, setHoveredCell] = useState<GridCell | null>(null)
+
+  const footprintPlacement: FootprintPlacement | null = hoveredCell
+    ? getFootprintPlacement(
+        hoveredCell,
+        footprintWidthCells,
+        footprintDepthCells,
+      )
+    : null
 
   return (
     <group>
@@ -70,19 +123,22 @@ function GroundPlane() {
         <planeGeometry args={[BASE_GRID.width, BASE_GRID.depth]} />
         <meshStandardMaterial color="#334155" />
       </mesh>
-      {hoveredCell && (
+      {footprintPlacement && (
         <mesh
           position={[
-            BASE_GRID_BOUNDS.minX +
-              (hoveredCell.column + 0.5) * BASE_GRID.cellSize,
+            footprintPlacement.centerX,
             BASE_GRID.groundY + 0.02,
-            BASE_GRID_BOUNDS.minZ +
-              (hoveredCell.row + 0.5) * BASE_GRID.cellSize,
+            footprintPlacement.centerZ,
           ]}
           rotation={[-Math.PI / 2, 0, 0]}
           raycast={() => {}}
         >
-          <planeGeometry args={[BASE_GRID.cellSize, BASE_GRID.cellSize]} />
+          <planeGeometry
+            args={[
+              BASE_GRID.cellSize * footprintWidthCells,
+              BASE_GRID.cellSize * footprintDepthCells,
+            ]}
+          />
           <meshBasicMaterial
             color="#f97316"
             transparent
@@ -100,11 +156,49 @@ function GroundPlane() {
 }
 
 function App() {
+  const [footprintWidthCells, setFootprintWidthCells] = useState(1)
+  const [footprintDepthCells, setFootprintDepthCells] = useState(1)
+
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-slate-950">
       <div className="pointer-events-none absolute top-4 left-4 z-10 rounded-lg bg-slate-900/80 px-4 py-2 text-white backdrop-blur">
         <h1 className="text-lg font-semibold">3D Scene</h1>
         <p className="text-sm text-slate-300">Drag to orbit, scroll to zoom</p>
+      </div>
+      <div className="absolute top-25 left-4 z-10 rounded-lg bg-slate-900/90 p-3 text-white">
+        <h2>Footprint Size</h2>
+        <p>
+          <label htmlFor="footprint-width">Width: </label>
+          <select
+            name="footprint-width"
+            id="footprint-width"
+            value={footprintWidthCells}
+            onChange={(event) =>
+              setFootprintWidthCells(Number(event.currentTarget.value))
+            }
+            className="rounded bg-slate-700 px-2 py-1"
+          >
+            <option value={1}>1</option>
+            <option value={2}>2</option>
+            <option value={3}>3</option>
+          </select>
+        </p>
+        <p>
+          <label htmlFor="footprint-depth">Depth: </label>
+          <select
+            name="footprint-depth"
+            id="footprint-depth"
+            value={footprintDepthCells}
+            onChange={(event) =>
+              setFootprintDepthCells(Number(event.currentTarget.value))
+            }
+            className="rounded bg-slate-700 px-2 py-1"
+          >
+            <option value={1}>1</option>
+            <option value={2}>2</option>
+            <option value={3}>3</option>
+          </select>
+        </p>
       </div>
 
       <Canvas shadows camera={{ position: [4, 4, 4], fov: 50 }}>
@@ -124,7 +218,10 @@ function App() {
           />
         </Environment>
 
-        <GroundPlane />
+        <GroundPlane
+          footprintWidthCells={footprintWidthCells}
+          footprintDepthCells={footprintDepthCells}
+        />
         <OrbitControls enableDamping />
       </Canvas>
     </div>
